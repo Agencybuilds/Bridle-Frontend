@@ -11,11 +11,10 @@ import {
   subscribeToAlertSettings,
   writeLastKillSwitch,
 } from '../lib/alerts'
+import { policyPollingInterval } from '../lib/polling'
 import { usePolicyState } from './usePolicy'
+import { usePollingInterval } from './usePollingInterval'
 import { useSpendSummary } from './useSpendSummary'
-
-/** How often the shell re-reads policy so a kill-switch change made elsewhere shows up. */
-const POLICY_ALERT_INTERVAL_MS = 15_000
 
 export function useSpendThreshold() {
   return useSyncExternalStore(subscribeToAlertSettings, () => readSpendThreshold(), () => DEFAULT_SPEND_THRESHOLD)
@@ -37,8 +36,9 @@ export interface KillSwitchAlert {
 
 export function useAlerts(): { spend: SpendAlert | null; killSwitch: KillSwitchAlert | null } {
   const threshold = useSpendThreshold()
+  const pollingInterval = usePollingInterval()
   const summary = useSpendSummary()
-  const policy = usePolicyState({ refetchInterval: POLICY_ALERT_INTERVAL_MS })
+  const policy = usePolicyState({ refetchInterval: policyPollingInterval(pollingInterval) })
   const [, setDismissals] = useState(0)
   const [killSwitchChange, setKillSwitchChange] = useState<boolean | null>(null)
   const [observed, setObserved] = useState<{ owner: string; active: boolean } | null>(null)

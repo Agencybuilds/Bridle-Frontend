@@ -239,6 +239,24 @@ Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
 and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
 packages and GitHub Actions.
 
+## OpenAPI type generation
+
+Backend API types in `src/api/generated.ts` are generated from the committed
+OpenAPI schema snapshot in `openapi/bridle-backend.openapi.json` and
+re-exported by `src/api/types.ts`.
+
+```bash
+npm run generate:api-types                                         # regenerate from openapi/bridle-backend.openapi.json
+node scripts/generate-api-types.mjs --input http://localhost:8000/openapi.json  # regenerate from a live Bridle Backend
+npm run check:api-types                                            # verify no drift (also enforced in CI)
+```
+
+When regenerating after a backend schema change, review all money fields
+(`amount`, `total_spent`, `cap`, `remaining`, `approved_amount`, `daily_cap`,
+`per_call_max`, `spent_today`, `remaining_today`) to ensure they remain
+smallest-unit integers or decimal strings handled exclusively with `decimal.js`
+via `src/lib/decimal.ts`.
+
 ## Testing
 
 ```bash
