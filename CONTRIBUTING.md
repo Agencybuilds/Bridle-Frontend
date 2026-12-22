@@ -110,6 +110,8 @@ unit (stroops for XLM), never a display decimal.
   `Number(...)` arithmetic, no bare numbers printed as money.
 
 PRs that break this rule will be asked to change before review continues.
+For worked `decimal.js` examples, conversion and rounding behavior, and JSON
+number precision limits, see [docs/MONEY.md](docs/MONEY.md).
 
 ## Safety-critical state
 
