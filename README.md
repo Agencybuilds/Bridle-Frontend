@@ -12,6 +12,9 @@ Bridle's three repos a human looks at directly — it shows what an agent
 has spent, what it's allowed to spend, and lets the owner change those
 limits, signing every change with their own wallet.
 
+See the [glossary](docs/GLOSSARY.md) for plain-language explanations of
+terms used in the dashboard.
+
 It talks to **Bridle Backend** for all reads (transaction history,
 spend summary, stats) and for building unsigned policy-change
 transactions; it never calls Soroban RPC directly except to submit a
