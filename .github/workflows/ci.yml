@@ -23,6 +23,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Security rules in .oxlintrc.json fail the PR when unsafe HTML or eval
+      # usage is introduced.
       - run: npm run lint
       - run: npm run typecheck
       # Unit tests with the coverage floor from vite.config.ts.

@@ -37,6 +37,18 @@ npm run test:e2e   # Playwright + axe (first time: npx playwright install chromi
 npm audit --audit-level=high
 ```
 
+### Security lint rules
+
+`npm run lint` forbids unsafe dynamic HTML and string evaluation:
+
+- `dangerouslySetInnerHTML` is not allowed. Do not render untrusted HTML or
+  add a lint suppression; use React elements and text instead.
+- `eval()` and other direct string evaluation covered by oxlint's `no-eval`
+  rule are not allowed.
+
+These rules are configured in `.oxlintrc.json` and run by CI. Violations fail
+both local lint runs and pull requests.
+
 ### Tests
 
 - **The coverage floor only goes up.** The thresholds in `vite.config.ts`
