@@ -187,6 +187,9 @@ nowhere else in the app does `amount / 1e7` or similar. Every rendered
 amount includes its token symbol (`src/components/common/MoneyAmount.tsx`)
 — there's no code path that prints a bare number for money.
 
+See the [data-fetching and caching guide](docs/data-fetching-and-caching.md)
+for query-key conventions and cache refresh behavior after policy changes.
+
 Only native XLM (7 decimals) is known out of the box. For any other
 SEP-41 token, list its verified decimals in `VITE_TOKEN_DECIMALS` (see
 `.env.example`). A token that isn't listed is never scaled by a guess:
