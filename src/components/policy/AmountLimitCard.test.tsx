@@ -63,6 +63,50 @@ describe('AmountLimitCard', () => {
     await user.click(dialog.getByRole('button', { name: 'Sign & save' }))
     expect(onSave).toHaveBeenCalledWith('50000000')
   })
+
+  it('exposes a keyboard-reachable midnight 2x info tooltip with a docs link', async () => {
+    const user = userEvent.setup()
+    render(
+      <AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token="native" onSave={vi.fn()} saving={false} saveError={null} />,
+    )
+
+    const trigger = screen.getByRole('button', { name: /midnight/i })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    // Reachable and toggleable via keyboard.
+    trigger.focus()
+    expect(trigger).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const tooltip = screen.getByRole('tooltip')
+    expect(tooltip).toHaveTextContent(/twice/i)
+    expect(tooltip).toHaveTextContent(/midnight UTC/i)
+
+    const docsLink = within(tooltip).getByRole('link', { name: /docs/i })
+    expect(docsLink).toHaveAttribute('href')
+    expect(docsLink.getAttribute('href')).toMatch(/^https?:\/\//)
+
+    // Toggling again hides it.
+    await user.keyboard('{Enter}')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('shows the midnight 2x tooltip on hover and hides it on unhover', async () => {
+    const user = userEvent.setup()
+    render(
+      <AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token="native" onSave={vi.fn()} saving={false} saveError={null} />,
+    )
+
+    const trigger = screen.getByRole('button', { name: /midnight/i })
+    await user.hover(trigger)
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+
+    await user.unhover(trigger)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
 })
 
 describe('AmountLimitCard with a token whose decimals are unverified', () => {
