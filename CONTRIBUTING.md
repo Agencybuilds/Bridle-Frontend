@@ -47,6 +47,8 @@ npm audit --audit-level=high
   messages), not lines.
 - Page tests render through the real data layer with only `fetch`
   stubbed: use `renderWithProviders` and `mockBackend` from `src/test/`.
+- For component folder conventions and copyable component/test templates,
+  see [Adding a component and testing it](docs/ADDING_COMPONENTS.md).
 - Every error shown in the UI goes through `describeError`
   (`src/lib/userMessage.ts`). Never render `err.message` directly.
 - Every screen must stay at **0 serious/critical axe violations** in both
