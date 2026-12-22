@@ -1,10 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import {
   DEFAULT_SPEND_THRESHOLD,
+  dismissPerAgentSpendAlert,
   dismissSpendAlert,
+  isPerAgentSpendAlertDismissed,
   isSpendAlertDismissed,
   percentOfCap,
+  perAgentSpendDismissalKey,
+  perAgentSpendThresholdReached,
   readLastKillSwitch,
+  readPerAgentThresholds,
   readSpendThreshold,
   spendDismissalKey,
   spendThresholdReached,
@@ -21,7 +26,21 @@ export function useSpendThreshold() {
   return useSyncExternalStore(subscribeToAlertSettings, () => readSpendThreshold(), () => DEFAULT_SPEND_THRESHOLD)
 }
 
+export function usePerAgentThresholds() {
+  return useSyncExternalStore(subscribeToAlertSettings, () => readPerAgentThresholds(), () => ({}))
+}
+
 export interface SpendAlert {
+  percent: number
+  threshold: number
+  spent: number
+  cap: number
+  token: string
+  dismiss: () => void
+}
+
+export interface PerAgentSpendAlert {
+  agent: string
   percent: number
   threshold: number
   spent: number
@@ -35,8 +54,13 @@ export interface KillSwitchAlert {
   dismiss: () => void
 }
 
-export function useAlerts(): { spend: SpendAlert | null; killSwitch: KillSwitchAlert | null } {
+export function useAlerts(): {
+  spend: SpendAlert | null
+  perAgentSpend: PerAgentSpendAlert[]
+  killSwitch: KillSwitchAlert | null
+} {
   const threshold = useSpendThreshold()
+  const perAgentThresholds = usePerAgentThresholds()
   const summary = useSpendSummary()
   const policy = usePolicyState({ refetchInterval: POLICY_ALERT_INTERVAL_MS })
   const [, setDismissals] = useState(0)
@@ -78,8 +102,33 @@ export function useAlerts(): { spend: SpendAlert | null; killSwitch: KillSwitchA
     }
   }
 
+  const perAgentSpend: PerAgentSpendAlert[] = []
+  if (data) {
+    const agents = data.agents ?? []
+    for (const agent of agents) {
+      const agentThreshold = perAgentThresholds[agent.agent]
+      if (agentThreshold === undefined) continue
+      if (!perAgentSpendThresholdReached(agent.total_spent, agentThreshold)) continue
+      const key = perAgentSpendDismissalKey(data.period_start, agent.agent, agentThreshold)
+      if (isPerAgentSpendAlertDismissed(key)) continue
+      perAgentSpend.push({
+        agent: agent.agent,
+        percent: percentOfCap(agent.total_spent, agent.cap) ?? agentThreshold,
+        threshold: agentThreshold,
+        spent: agent.total_spent,
+        cap: agent.cap,
+        token: data.token,
+        dismiss: () => {
+          dismissPerAgentSpendAlert(key)
+          setDismissals((n) => n + 1)
+        },
+      })
+    }
+  }
+
   return {
     spend,
+    perAgentSpend,
     killSwitch: killSwitchChange === null ? null : { active: killSwitchChange, dismiss: () => setKillSwitchChange(null) },
   }
 }

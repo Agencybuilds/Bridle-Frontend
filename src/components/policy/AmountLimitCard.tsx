@@ -6,6 +6,20 @@ import { MoneyAmount } from '../common/MoneyAmount'
 import { formatMoney, isValidAmountInput, toDisplayAmount, toSmallestUnit } from '../../lib/decimal'
 import { isKnownToken, symbolFor } from '../../lib/tokens'
 
+/**
+ * A cap increase of more than this multiple of the current cap is treated as a
+ * "sharp raise" and requires an explicit acknowledgement before signing.
+ * Exactly 10x does not warn; anything strictly greater than 10x does.
+ */
+export const SHARP_RAISE_MULTIPLIER = 10
+
+/** True when `newSmallestUnit` is strictly more than 10x `currentSmallestUnit`. */
+export function isSharpRaise(currentSmallestUnit: string, newSmallestUnit: string): boolean {
+  const current = BigInt(currentSmallestUnit)
+  const next = BigInt(newSmallestUnit)
+  return next > current * BigInt(SHARP_RAISE_MULTIPLIER)
+}
+
 /** A value proposed by a blocked-payment shortcut. Smallest units. */
 export interface LimitSuggestion {
   smallestUnit: string
@@ -58,6 +72,7 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
   const suggestionNeeded = suggestion !== undefined && BigInt(suggestion.smallestUnit) > BigInt(currentSmallestUnit)
   const [draft, setDraft] = useState(() => (suggestionNeeded ? toDisplayAmount(suggestion.smallestUnit, token) : currentDisplay))
   const [confirmOpen, setConfirmOpen] = useState(suggestionNeeded)
+  const [sharpRaiseAcknowledged, setSharpRaiseAcknowledged] = useState(false)
 
   const valid = isValidAmountInput(draft, token)
   let newSmallestUnit: string | null = null
@@ -70,6 +85,8 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
   }
   const hasChanged = newSmallestUnit !== null && newSmallestUnit !== currentSmallestUnit
   const isLoosening = newSmallestUnit !== null && BigInt(newSmallestUnit) > BigInt(currentSmallestUnit)
+  const isSharpRaiseChange = newSmallestUnit !== null && isSharpRaise(currentSmallestUnit, newSmallestUnit)
+  const canConfirm = !isSharpRaiseChange || sharpRaiseAcknowledged
 
   return (
     <Card title={title}>
@@ -96,7 +113,10 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
         <button
           type="button"
           disabled={!hasChanged}
-          onClick={() => setConfirmOpen(true)}
+          onClick={() => {
+            setSharpRaiseAcknowledged(false)
+            setConfirmOpen(true)
+          }}
           className="shrink-0 rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40"
         >
           Save
@@ -114,10 +134,11 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
         }
         confirmLabel="Sign & save"
         busy={saving}
+        confirmDisabled={!canConfirm}
         errorMessage={saveError}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={async () => {
-          if (!newSmallestUnit) return
+          if (!newSmallestUnit || !canConfirm) return
           try {
             await onSave(newSmallestUnit)
             setConfirmOpen(false)
@@ -128,6 +149,23 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
       >
         {suggestion && suggestionNeeded && <p className="mb-3 text-sm text-ink-muted">{suggestion.reason}</p>}
         <DiffRow label={title} from={formatMoney(currentSmallestUnit, token)} to={formatMoney(newSmallestUnit ?? currentSmallestUnit, token)} />
+        {isSharpRaiseChange && (
+          <div role="alert" className="mt-3 rounded-md border border-warning bg-warning-soft px-3 py-2 text-sm text-ink">
+            <p className="font-medium">This raises the limit by more than 10x</p>
+            <p className="mt-1 text-ink-muted">
+              The new cap is more than {SHARP_RAISE_MULTIPLIER} times the current cap. Check for an extra zero before you sign.
+            </p>
+            <label className="mt-2 flex items-start gap-2 text-ink">
+              <input
+                type="checkbox"
+                checked={sharpRaiseAcknowledged}
+                onChange={(event) => setSharpRaiseAcknowledged(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              />
+              <span>I've checked the new amount and want to raise the limit by more than 10x.</span>
+            </label>
+          </div>
+        )}
       </ConfirmDialog>
     </Card>
   )
