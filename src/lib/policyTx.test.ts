@@ -10,7 +10,7 @@ vi.mock('./submitTx', () => submit)
 
 const OWNER = 'GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ'
 const wallet = { address: OWNER, networkPassphrase: Networks.TESTNET }
-const envelope = (network_passphrase = Networks.TESTNET) => ({ xdr: 'UNSIGNED', network_passphrase, description: 'set_daily_cap' })
+const envelope = (network_passphrase: string = Networks.TESTNET) => ({ xdr: 'UNSIGNED', network_passphrase, description: 'set_daily_cap' })
 
 describe('signAndSubmitPolicyTx', () => {
   beforeEach(() => {
@@ -26,21 +26,64 @@ describe('signAndSubmitPolicyTx', () => {
     expect(submit.submitSignedXdr).toHaveBeenCalledWith('SIGNED', Networks.TESTNET)
   })
 
-  it('refuses before even building when the session wallet is on another network', async () => {
+  it.each([
+    ['MAINNET', Networks.PUBLIC, 'MAINNET'],
+    ['FUTURENET', Networks.FUTURENET, 'FUTURENET'],
+    ['custom network', 'My private net ; 2026', 'CUSTOM NETWORK'],
+    ['empty passphrase', '', 'CUSTOM NETWORK'],
+  ])('refuses before building when the session wallet is on %s (no retry loops)', async (_label, networkPassphrase, expectedLabel) => {
     const build = vi.fn()
-    await expect(signAndSubmitPolicyTx(build, { ...wallet, networkPassphrase: Networks.PUBLIC })).rejects.toBeInstanceOf(NetworkMismatchError)
+    const err = await signAndSubmitPolicyTx(build, { ...wallet, networkPassphrase }).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkMismatchError)
+    expect((err as Error).message).toContain(`Freighter is set to ${expectedLabel}`)
+    expect((err as Error).message).toContain('Nothing was signed.')
     expect(build).not.toHaveBeenCalled()
+    expect(freighter.readLiveWallet).not.toHaveBeenCalled()
     expect(freighter.signXdr).not.toHaveBeenCalled()
+    expect(submit.submitSignedXdr).not.toHaveBeenCalled()
   })
 
-  it('refuses to sign if Freighter switched networks mid-session', async () => {
+  it.each([
+    ['MAINNET', Networks.PUBLIC, 'MAINNET'],
+    ['FUTURENET', Networks.FUTURENET, 'FUTURENET'],
+    ['custom network', 'My private net ; 2026', 'CUSTOM NETWORK'],
+    ['empty passphrase', '', 'CUSTOM NETWORK'],
+  ])('refuses to sign if Freighter switched to %s mid-session (no retry loops)', async (_label, networkPassphrase, expectedLabel) => {
+    const build = vi.fn().mockResolvedValue(envelope())
+    freighter.readLiveWallet.mockResolvedValue({ address: OWNER, networkPassphrase })
+    const err = await signAndSubmitPolicyTx(build, wallet).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkMismatchError)
+    expect((err as Error).message).toContain(`Freighter is set to ${expectedLabel}`)
+    expect((err as Error).message).toContain('Nothing was signed.')
+    expect(build).toHaveBeenCalledTimes(1)
+    expect(freighter.readLiveWallet).toHaveBeenCalledTimes(1)
+    expect(freighter.signXdr).not.toHaveBeenCalled()
+    expect(submit.submitSignedXdr).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['MAINNET', Networks.PUBLIC, 'MAINNET'],
+    ['FUTURENET', Networks.FUTURENET, 'FUTURENET'],
+    ['custom network', 'My private net ; 2026', 'CUSTOM NETWORK'],
+    ['empty passphrase', '', 'CUSTOM NETWORK'],
+  ])('refuses to sign a transaction the backend built for %s (no retry loops)', async (_label, networkPassphrase, expectedLabel) => {
+    const build = vi.fn().mockResolvedValue(envelope(networkPassphrase))
+    const err = await signAndSubmitPolicyTx(build, wallet).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkMismatchError)
+    expect((err as Error).message).toContain(`Freighter is set to ${expectedLabel}`)
+    expect((err as Error).message).toContain('Nothing was signed.')
+    expect(build).toHaveBeenCalledTimes(1)
+    expect(freighter.readLiveWallet).toHaveBeenCalledTimes(1)
+    expect(freighter.signXdr).not.toHaveBeenCalled()
+    expect(submit.submitSignedXdr).not.toHaveBeenCalled()
+  })
+
+  it('refuses to sign when both live wallet and envelope are on the same wrong network', async () => {
+    const build = vi.fn().mockResolvedValue(envelope(Networks.PUBLIC))
     freighter.readLiveWallet.mockResolvedValue({ address: OWNER, networkPassphrase: Networks.PUBLIC })
-    await expect(signAndSubmitPolicyTx(vi.fn().mockResolvedValue(envelope()), wallet)).rejects.toBeInstanceOf(NetworkMismatchError)
-    expect(freighter.signXdr).not.toHaveBeenCalled()
-  })
-
-  it('refuses to sign a transaction the backend built for another network', async () => {
-    await expect(signAndSubmitPolicyTx(vi.fn().mockResolvedValue(envelope(Networks.PUBLIC)), wallet)).rejects.toBeInstanceOf(NetworkMismatchError)
+    await expect(signAndSubmitPolicyTx(build, wallet)).rejects.toBeInstanceOf(NetworkMismatchError)
+    expect(build).toHaveBeenCalledTimes(1)
+    expect(freighter.readLiveWallet).toHaveBeenCalledTimes(1)
     expect(freighter.signXdr).not.toHaveBeenCalled()
     expect(submit.submitSignedXdr).not.toHaveBeenCalled()
   })
