@@ -1,7 +1,9 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
 import { shortenAddress } from '../../lib/format'
+import { ErrorBoundary } from '../common/ErrorBoundary'
 import { AlertBanners } from './AlertBanners'
 import { NetworkChip } from './NetworkChip'
 import { WalletNotices } from './WalletNotices'
@@ -15,6 +17,8 @@ const NAV_ITEMS = [
 
 export function AppShell() {
   const { address, networkPassphrase, disconnect } = useWallet()
+  const { pathname } = useLocation()
+  const queryClient = useQueryClient()
 
   return (
     <div className="min-h-screen">
@@ -53,7 +57,11 @@ export function AppShell() {
       <main className="mx-auto max-w-5xl px-4 py-6">
         <WalletNotices />
         <AlertBanners />
-        <Outlet />
+        {/* Keyed by path so navigating away from a crashed page clears the error.
+            Retry refetches, or the cached data that crashed the page would crash it again. */}
+        <ErrorBoundary key={pathname} scope="page" onRetry={() => void queryClient.resetQueries()}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   )
