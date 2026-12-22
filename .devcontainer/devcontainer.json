@@ -1,0 +1,10 @@
+{
+  "name": "Bridle Frontend",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "remoteUser": "node",
+  "forwardPorts": [5173],
+  "postCreateCommand": "npm ci"
+}

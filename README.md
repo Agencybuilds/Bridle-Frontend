@@ -84,6 +84,14 @@ cp .env.example .env
 npm run dev
 ```
 
+### Devcontainer
+
+In VS Code, choose **Reopen in Container**. The container pins Node.js to
+22.12.0 and installs Chromium for the Playwright version in
+`package-lock.json` (currently 1.63.0); `npm ci` runs when the container is
+created. When updating Playwright, update the version in
+`.devcontainer/Dockerfile` to match the lockfile and rebuild the container.
+
 ### Pointing at Bridle Backend
 
 Set `VITE_BRIDLE_API_URL` in `.env` to a running Bridle Backend instance
