@@ -1,0 +1,5 @@
+{
+  "comment": "Fail CI when the sum of dist/assets/*.js exceeds maxTotalJsBytes + toleranceBytes. Raise maxTotalJsBytes only when a real production build needs more room.",
+  "maxTotalJsBytes": 2500000,
+  "toleranceBytes": 100000
+}
