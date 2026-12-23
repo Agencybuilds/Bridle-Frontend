@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
 import { shortenAddress } from '../../lib/format'
+import { ErrorBoundary } from '../common/ErrorBoundary'
 import { AlertBanners } from './AlertBanners'
 import { BackendStatusChip } from './BackendStatusChip'
 import { NetworkChip } from './NetworkChip'
@@ -78,7 +79,11 @@ export function AppShell({ contractId, contractVersion }: AppShellProps = {}) {
       <main className="mx-auto max-w-5xl px-4 py-6">
         <WalletNotices />
         <AlertBanners />
-        <Outlet />
+        {/* Keyed by path so navigating away from a crashed page clears the error.
+            Retry refetches, or the cached data that crashed the page would crash it again. */}
+        <ErrorBoundary key={pathname} scope="page" onRetry={() => void queryClient.resetQueries()}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       {(showContractInfo || showVersion) && (
         <footer className="border-t border-border bg-paper">
