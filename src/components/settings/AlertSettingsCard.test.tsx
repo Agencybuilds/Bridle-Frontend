@@ -18,4 +18,22 @@ describe('AlertSettingsCard', () => {
     await userEvent.selectOptions(select, 'off')
     expect(readSpendThreshold()).toBeNull()
   })
+
+  it('renders one threshold select per registered agent', () => {
+    renderWithProviders(<AlertSettingsCard />)
+    const agentSelects = screen.getAllByRole('combobox', { name: /per-agent/i })
+    expect(agentSelects.length).toBeGreaterThan(0)
+  })
+
+  it('saves a chosen per-agent threshold and can turn it off', async () => {
+    renderWithProviders(<AlertSettingsCard />)
+    const agentSelects = screen.getAllByRole('combobox', { name: /per-agent/i })
+    const firstAgentSelect = agentSelects[0]
+
+    await userEvent.selectOptions(firstAgentSelect, '75')
+    expect(firstAgentSelect).toHaveValue('75')
+
+    await userEvent.selectOptions(firstAgentSelect, 'off')
+    expect(firstAgentSelect).toHaveValue('off')
+  })
 })

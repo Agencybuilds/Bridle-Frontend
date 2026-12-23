@@ -16,6 +16,25 @@ const REASON_SENTENCES: Record<RejectionReason, string> = {
   upstream_error: 'Something went wrong reaching the policy contract, so the payment was blocked to be safe.',
 }
 
+/** Bridle Contract docs — owners land here from a rejection's "Learn more" link. */
+const CONTRACT_DOCS = 'https://github.com/Bridle-Stellar/Bridle-Contract'
+
+/**
+ * Contract-docs URL for each known rejection reason, plus a fallback for a
+ * code this frontend does not recognize yet. Six backend reasons + the
+ * fallback cover the seven mapped cases.
+ */
+const REASON_HELP_URLS: Record<RejectionReason, string> = {
+  destination_not_allowlisted: `${CONTRACT_DOCS}#allowlist`,
+  per_call_max_exceeded: `${CONTRACT_DOCS}#per-call-max`,
+  daily_cap_exceeded: `${CONTRACT_DOCS}#daily-cap`,
+  kill_switch_active: `${CONTRACT_DOCS}#kill-switch`,
+  chain_authorization_denied: `${CONTRACT_DOCS}#authorization`,
+  upstream_error: `${CONTRACT_DOCS}#readme`,
+}
+
+const FALLBACK_HELP_URL = `${CONTRACT_DOCS}#readme`
+
 /**
  * `reason` is the structured code; `message` is the backend's own
  * free-text detail (shown as a secondary line, never as the primary
@@ -26,4 +45,12 @@ export function describeRejection(reason: string | null | undefined): string {
     return REASON_SENTENCES[reason as RejectionReason]
   }
   return 'This payment was blocked by policy for a reason this dashboard doesn\'t recognize yet.'
+}
+
+/** Contract-docs URL for a rejection reason, or the fallback docs URL. */
+export function helpUrlForRejection(reason: string | null | undefined): string {
+  if (reason && reason in REASON_HELP_URLS) {
+    return REASON_HELP_URLS[reason as RejectionReason]
+  }
+  return FALLBACK_HELP_URL
 }
