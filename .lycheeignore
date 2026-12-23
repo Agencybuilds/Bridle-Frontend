@@ -1,0 +1,7 @@
+# Local backend and demo URLs are not reachable from CI runners.
+http://localhost
+https://localhost
+http://127.0.0.1
+
+# shields.io badge images often rate-limit or block GitHub Actions.
+https://img.shields.io

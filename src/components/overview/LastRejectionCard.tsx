@@ -1,6 +1,6 @@
 import type { TransactionOut } from '../../api/types'
 import { formatRelativeTime, shortenAddress } from '../../lib/format'
-import { describeRejection } from '../../lib/rejectionReasons'
+import { describeRejection, helpUrlForRejection } from '../../lib/rejectionReasons'
 import { Card } from '../common/Card'
 import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
@@ -18,6 +18,14 @@ export function LastRejectionCard({ transaction }: { transaction: TransactionOut
   return (
     <Card title="Most recent blocked payment" className="border-warning">
       <p className="text-sm font-medium text-ink">{describeRejection(transaction.rejection_reason)}</p>
+      <a
+        href={helpUrlForRejection(transaction.rejection_reason)}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-2 inline-block text-sm font-medium text-accent hover:underline"
+      >
+        Learn more
+      </a>
       <p className="mt-2 text-sm text-ink-muted">
         <MoneyAmount amount={transaction.amount} token={transaction.token} /> to {shortenAddress(transaction.destination)} ·{' '}
         {formatRelativeTime(transaction.created_at)}

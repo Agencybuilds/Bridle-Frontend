@@ -34,6 +34,7 @@ jobs:
           path: coverage/
           retention-days: 14
       - run: npm run build
+      - run: npm run check:bundle
 
   audit:
     name: Dependency audit (high+)
