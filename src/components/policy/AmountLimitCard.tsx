@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Card } from '../common/Card'
 import { ConfirmDialog } from '../common/ConfirmDialog'
 import { DiffRow } from '../common/DiffRow'
@@ -36,6 +36,47 @@ interface AmountLimitCardProps {
   saving: boolean
   saveError: string | null
   suggestion?: LimitSuggestion
+  /** Show the midnight 2x note (daily cap only). */
+  showMidnightNote?: boolean
+}
+
+const MIDNIGHT_NOTE_DOCS_URL = 'https://docs.bridle.example/limits#midnight-utc'
+
+/** Plain-language note about the contract's midnight UTC edge, with a docs link. */
+function MidnightNote() {
+  const [open, setOpen] = useState(false)
+  const tooltipId = useId()
+  return (
+    <span className="relative inline-flex items-center">
+      <button
+        type="button"
+        aria-label="About the midnight UTC limit"
+        aria-describedby={open ? tooltipId : undefined}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setOpen(false)
+        }}
+        className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border border-border text-xs font-medium text-ink-muted hover:border-accent hover:text-ink focus:border-accent"
+      >
+        i
+      </button>
+      {open && (
+        <span
+          id={tooltipId}
+          role="tooltip"
+          className="absolute left-0 top-full z-10 mt-1 w-64 rounded-md border border-border bg-paper px-3 py-2 text-xs text-ink shadow-md"
+        >
+          Across midnight UTC the contract can allow up to twice this cap, because the daily window resets. It's
+          temporary and goes back to normal after the reset.{' '}
+          <a href={MIDNIGHT_NOTE_DOCS_URL} target="_blank" rel="noreferrer" className="text-accent underline">
+            Learn more
+          </a>
+        </span>
+      )}
+    </span>
+  )
 }
 
 /** Shared by the daily cap and per-call max forms — same shape, different contract call. */
@@ -46,12 +87,13 @@ export function AmountLimitCard(props: AmountLimitCardProps) {
   return <EditableAmountLimitCard {...props} />
 }
 
-function UnverifiedLimitCard({ title, helpText, currentSmallestUnit, token }: AmountLimitCardProps) {
+function UnverifiedLimitCard({ title, helpText, currentSmallestUnit, token, showMidnightNote }: AmountLimitCardProps) {
   return (
     <Card title={title}>
       <p className="mb-3 text-sm text-ink-muted">{helpText}</p>
       <p className="mb-3 text-sm text-ink-muted">
         Current: <MoneyAmount amount={currentSmallestUnit} token={token} className="font-medium text-ink" />
+        {showMidnightNote && <MidnightNote />}
       </p>
       <div role="note" className="rounded-md border border-warning bg-warning-soft px-3 py-2 text-sm text-ink">
         <p className="font-medium">Editing is blocked for this token</p>
@@ -65,7 +107,7 @@ function UnverifiedLimitCard({ title, helpText, currentSmallestUnit, token }: Am
   )
 }
 
-function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, onSave, saving, saveError, suggestion }: AmountLimitCardProps) {
+function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, onSave, saving, saveError, suggestion, showMidnightNote }: AmountLimitCardProps) {
   const currentDisplay = toDisplayAmount(currentSmallestUnit, token)
   // A shortcut only proposes a raise. If the limit is already high enough
   // (the owner changed it since the payment was blocked), say so instead.
@@ -93,6 +135,7 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
       <p className="mb-3 text-sm text-ink-muted">{helpText}</p>
       <p className="mb-3 text-sm text-ink-muted">
         Current: <span className="font-medium text-ink">{formatMoney(currentSmallestUnit, token)}</span>
+        {showMidnightNote && <MidnightNote />}
       </p>
       {suggestion && (
         <p role="status" className="mb-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-ink">

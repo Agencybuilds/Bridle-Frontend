@@ -1,0 +1,9 @@
+# Project, Stellar, and dashboard terms the default dictionary flags as typos.
+[default.extend-words]
+Bridle = "Bridle"
+Soroban = "Soroban"
+Freighter = "Freighter"
+stroops = "stroops"
+allowlist = "allowlist"
+allowlisted = "allowlisted"
+XLM = "XLM"

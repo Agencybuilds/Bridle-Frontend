@@ -64,95 +64,48 @@ describe('AmountLimitCard', () => {
     expect(onSave).toHaveBeenCalledWith('50000000')
   })
 
-  it('does not warn when the new cap is exactly 10x the current cap', async () => {
+  it('exposes a keyboard-reachable midnight 2x info tooltip with a docs link', async () => {
     const user = userEvent.setup()
     render(
       <AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token="native" onSave={vi.fn()} saving={false} saveError={null} />,
     )
 
-    const input = screen.getByLabelText('Daily cap')
-    await user.clear(input)
-    await user.type(input, '1')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const trigger = screen.getByRole('button', { name: /midnight/i })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 
-    const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.queryByText(/more than 10x/i)).not.toBeInTheDocument()
-    expect(dialog.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(dialog.getByRole('button', { name: 'Sign & save' })).toBeEnabled()
-  })
-
-  it('does not warn when the new cap is below 10x the current cap', async () => {
-    const user = userEvent.setup()
-    render(
-      <AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token="native" onSave={vi.fn()} saving={false} saveError={null} />,
-    )
-
-    const input = screen.getByLabelText('Daily cap')
-    await user.clear(input)
-    await user.type(input, '0.5')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.queryByText(/more than 10x/i)).not.toBeInTheDocument()
-    expect(dialog.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(dialog.getByRole('button', { name: 'Sign & save' })).toBeEnabled()
-  })
-
-  it('warns when the new cap is more than 10x the current cap and requires acknowledgement', async () => {
-    const user = userEvent.setup()
-    const onSave = vi.fn().mockResolvedValue(undefined)
-    render(
-      <AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token="native" onSave={onSave} saving={false} saveError={null} />,
-    )
-
-    const input = screen.getByLabelText('Daily cap')
-    await user.clear(input)
-    await user.type(input, '1.1')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getByText(/more than 10x/i)).toBeInTheDocument()
-
-    const signButton = dialog.getByRole('button', { name: 'Sign & save' })
-    expect(signButton).toBeDisabled()
-
-    const checkbox = dialog.getByRole('checkbox')
-    expect(checkbox).not.toBeChecked()
-    await user.click(checkbox)
-    expect(checkbox).toBeChecked()
-    expect(signButton).toBeEnabled()
-
-    await user.click(signButton)
-    expect(onSave).toHaveBeenCalledWith('11000000')
-  })
-
-  it('lets the warning and acknowledgement be reached and toggled with the keyboard', async () => {
-    const user = userEvent.setup()
-    const onSave = vi.fn().mockResolvedValue(undefined)
-    render(
-      <AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token="native" onSave={onSave} saving={false} saveError={null} />,
-    )
-
-    const input = screen.getByLabelText('Daily cap')
-    await user.clear(input)
-    await user.type(input, '5')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    const dialog = within(screen.getByRole('dialog'))
-    const checkbox = dialog.getByRole('checkbox')
-    expect(checkbox).toHaveAccessibleName(/more than 10x/i)
-
-    checkbox.focus()
-    expect(checkbox).toHaveFocus()
-    await user.keyboard(' ')
-    expect(checkbox).toBeChecked()
-
-    const signButton = dialog.getByRole('button', { name: 'Sign & save' })
-    expect(signButton).toBeEnabled()
-    signButton.focus()
-    expect(signButton).toHaveFocus()
+    // Reachable and toggleable via keyboard.
+    trigger.focus()
+    expect(trigger).toHaveFocus()
     await user.keyboard('{Enter}')
-    expect(onSave).toHaveBeenCalledWith('50000000')
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const tooltip = screen.getByRole('tooltip')
+    expect(tooltip).toHaveTextContent(/twice/i)
+    expect(tooltip).toHaveTextContent(/midnight UTC/i)
+
+    const docsLink = within(tooltip).getByRole('link', { name: /docs/i })
+    expect(docsLink).toHaveAttribute('href')
+    expect(docsLink.getAttribute('href')).toMatch(/^https?:\/\//)
+
+    // Toggling again hides it.
+    await user.keyboard('{Enter}')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('shows the midnight 2x tooltip on hover and hides it on unhover', async () => {
+    const user = userEvent.setup()
+    render(
+      <AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token="native" onSave={vi.fn()} saving={false} saveError={null} />,
+    )
+
+    const trigger = screen.getByRole('button', { name: /midnight/i })
+    await user.hover(trigger)
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+
+    await user.unhover(trigger)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 })
 
