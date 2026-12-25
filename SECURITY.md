@@ -4,6 +4,10 @@ Bridle Frontend asks an owner's wallet to sign transactions that change
 how much an AI agent can spend. Bugs here can move or lock up real funds,
 so please report them privately.
 
+For an overview of browser storage, the Content-Security-Policy, and the
+limits of trusting Bridle Backend, see the
+[dashboard security model](docs/SECURITY_MODEL.md).
+
 ## Reporting a vulnerability
 
 **Do not open a public issue, discussion, or PR for a security problem.**
