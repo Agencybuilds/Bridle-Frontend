@@ -208,6 +208,10 @@ in it.
   focus returns to the button that opened it. The red "danger" tone is
   reserved for the emergency stop.
 - **Visible focus ring** on every interactive element.
+- **A crash never blanks the page**: an unexpected error in a page shows a
+  message with "Try again" and a copyable error ID, and the navigation
+  keeps working. Technical details go only to the browser console, logged
+  with the same ID.
 - **Checked in CI**: `e2e/demo-a11y.spec.ts` runs axe-core (WCAG 2.0, 2.1
   and 2.2 A/AA rules) on every screen, both confirm dialogs and the
   emergency-stop state, in both colour schemes, and fails on any serious

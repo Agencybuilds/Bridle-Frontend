@@ -69,4 +69,28 @@ export interface PolicyState extends Omit<PolicyStateWire, 'daily_cap' | 'per_ca
   /** daily_cap - spent_today. Can be negative if the cap was lowered below today's spend. */
   remaining_today: string
   allowlist: AllowlistEntry[]
+  /** 0.2+: start (00:00 UTC) of the day spent_today covers. */
+  period_start?: string
+  /** 0.2+: when Bridle Backend read these values from the chain. */
+  fetched_at?: string
+  /**
+   * Optional: the contract ID the backend is talking to. Only present when
+   * the backend reports it; older backends omit it. Never defaulted.
+   */
+  contract_id?: string
+  /**
+   * Optional: the contract version reported by the backend. Only present
+   * when the backend reports it; older backends omit it. Never defaulted.
+   */
+  contract_version?: string
+}
+
+/**
+ * Optional contract metadata surfaced in the UI footer. Every field is
+ * optional because older backends may not provide it; callers must not
+ * invent values for missing fields.
+ */
+export interface ContractInfo {
+  contract_id?: string
+  contract_version?: string
 }

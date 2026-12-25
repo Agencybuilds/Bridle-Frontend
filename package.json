@@ -19,9 +19,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "screenshots": "node scripts/capture-screenshots.mjs",
-    "generate:api-types": "node scripts/generate-api-types.mjs",
-    "check:api-types": "node scripts/generate-api-types.mjs --check",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "check:bundle": "node scripts/check-bundle-budget.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.1",

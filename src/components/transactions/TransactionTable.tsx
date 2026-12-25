@@ -1,6 +1,5 @@
-import { type KeyboardEvent, type UIEvent, useRef, useState } from 'react'
-import type { TransactionOut, TransactionPage } from '../../api/types'
-import { formatTimestamp, shortenAddress } from '../../lib/format'
+import type { TransactionPage } from '../../api/types'
+import { shortenAddress } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
 import {
   computeVirtualWindow,
@@ -12,6 +11,7 @@ import {
 import { isX402Payment } from '../../lib/x402'
 import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
+import { RelativeTime } from '../common/RelativeTime'
 import { StatusPill } from '../common/StatusPill'
 import { X402Badge } from '../common/X402Badge'
 
@@ -119,9 +119,33 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {virtualWindow && virtualWindow.topSpacerHeight > 0 && (
-              <tr aria-hidden="true">
-                <td colSpan={5} style={{ height: `${virtualWindow.topSpacerHeight}px`, padding: 0, border: 0 }} />
+            {page.items.map((tx) => (
+              <tr key={tx.id}>
+                <td className="px-4 py-2.5">
+                  <div className="flex flex-col items-start gap-1">
+                    <StatusPill status={tx.status} />
+                    {isX402Payment(tx) && <X402Badge />}
+                  </div>
+                </td>
+                <td className="px-4 py-2.5 font-medium text-ink">
+                  <MoneyAmount amount={tx.amount} token={tx.token} />
+                </td>
+                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${tx.destination}` : tx.destination}>
+                  {shortenAddress(tx.destination, 6, 6)}
+                </td>
+                <td className="px-4 py-2.5 text-ink-muted">
+                  {tx.status === 'rejected' ? (
+                    <>
+                      {describeRejection(tx.rejection_reason)}
+                      <FixShortcutLink transaction={tx} className="mt-1 block text-xs" />
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="px-4 py-2.5 whitespace-nowrap text-ink-muted">
+                  <RelativeTime iso={tx.created_at} />
+                </td>
               </tr>
             )}
             {visibleItems.map((tx, idx) => (
