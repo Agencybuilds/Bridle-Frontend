@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatMoney,
@@ -9,6 +10,20 @@ import {
   toSmallestUnit,
   UnknownTokenDecimalsError,
 } from './decimal'
+
+describe('MONEY.md examples', () => {
+  it('converts between XLM smallest units and display amounts', () => {
+    expect(toDisplayAmount('1250000000', 'native')).toBe('125')
+    expect(toSmallestUnit('12.5', 'native')).toBe('125000000')
+    expect(formatMoney('1250000000', 'native')).toBe('125 XLM')
+  })
+
+  it('uses decimal strings to retain exact arithmetic and JSON integer digits', () => {
+    expect(new Decimal('0.1').plus('0.2').toString()).toBe('0.3')
+    expect(JSON.parse('{"amount":9007199254740993}').amount).toBe(9007199254740992)
+    expect(new Decimal('9007199254740993').toString()).toBe('9007199254740993')
+  })
+})
 
 describe('toDisplayAmount / toSmallestUnit (native XLM, 7 decimals)', () => {
   it('round-trips whole and fractional amounts exactly', () => {
