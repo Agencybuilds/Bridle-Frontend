@@ -271,6 +271,8 @@ npm run test:coverage  # same, with the coverage floor CI enforces
 npm run test:e2e  # Playwright: mocked backend + wallet, demo build, axe, keyboard
 ```
 
+When the **Playwright e2e** job fails in CI, GitHub Actions uploads a `playwright-report` artifact (retained for 7 days) containing the HTML report (`playwright-report/`) and first-retry traces (`test-results/**/trace.zip`). Download and unzip it from the workflow run summary, then open the report (`npx playwright show-report playwright-report`) or replay a trace (`npx playwright show-trace test-results/<test>/trace.zip`). All e2e tests run against demo or mocked data and contain no secrets.
+
 Coverage was 29.4% of lines on 2026-10-08 `main` and is 68.65% after the
 v0.2.0 test work. CI fails below the floor in `vite.config.ts`, which only
 ever goes up (see CONTRIBUTING.md).
