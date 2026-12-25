@@ -47,6 +47,8 @@ npm audit --audit-level=high
   messages), not lines.
 - Page tests render through the real data layer with only `fetch`
   stubbed: use `renderWithProviders` and `mockBackend` from `src/test/`.
+- For component folder conventions and copyable component/test templates,
+  see [Adding a component and testing it](docs/ADDING_COMPONENTS.md).
 - Every error shown in the UI goes through `describeError`
   (`src/lib/userMessage.ts`). Never render `err.message` directly.
 - Every screen must stay at **0 serious/critical axe violations** in both
@@ -97,6 +99,9 @@ Dependencies point downward: `pages -> hooks/components -> api/lib`.
 `api/` and `lib/` must not import React or anything from `components/` or
 `pages/`.
 
+For UI changes, follow the [design tokens and styling conventions](docs/DESIGN_TOKENS.md)
+for the Tailwind 4 palette, contrast, and spacing utilities.
+
 ## Money-handling rule
 
 Every amount from Bridle Backend is an integer in the token's smallest
@@ -110,8 +115,7 @@ unit (stroops for XLM), never a display decimal.
   `Number(...)` arithmetic, no bare numbers printed as money.
 
 PRs that break this rule will be asked to change before review continues.
-For worked `decimal.js` examples, conversion and rounding behavior, and JSON
-number precision limits, see [docs/MONEY.md](docs/MONEY.md).
+For owner-facing wording, follow the [UI copy guide](docs/COPY_GUIDE.md).
 
 ## Safety-critical state
 
