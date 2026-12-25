@@ -99,6 +99,9 @@ Dependencies point downward: `pages -> hooks/components -> api/lib`.
 `api/` and `lib/` must not import React or anything from `components/` or
 `pages/`.
 
+For UI changes, follow the [design tokens and styling conventions](docs/DESIGN_TOKENS.md)
+for the Tailwind 4 palette, contrast, and spacing utilities.
+
 ## Money-handling rule
 
 Every amount from Bridle Backend is an integer in the token's smallest
