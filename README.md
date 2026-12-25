@@ -12,6 +12,9 @@ Bridle's three repos a human looks at directly — it shows what an agent
 has spent, what it's allowed to spend, and lets the owner change those
 limits, signing every change with their own wallet.
 
+See the [glossary](docs/GLOSSARY.md) for plain-language explanations of
+terms used in the dashboard.
+
 It talks to **Bridle Backend** for all reads (transaction history,
 spend summary, stats) and for building unsigned policy-change
 transactions; it never calls Soroban RPC directly except to submit a
@@ -83,6 +86,14 @@ cp .env.example .env
 # edit .env — see below
 npm run dev
 ```
+
+### Devcontainer
+
+In VS Code, choose **Reopen in Container**. The container pins Node.js to
+22.12.0 and installs Chromium for the Playwright version in
+`package-lock.json` (currently 1.63.0); `npm ci` runs when the container is
+created. When updating Playwright, update the version in
+`.devcontainer/Dockerfile` to match the lockfile and rebuild the container.
 
 ### Pointing at Bridle Backend
 
@@ -187,6 +198,9 @@ nowhere else in the app does `amount / 1e7` or similar. Every rendered
 amount includes its token symbol (`src/components/common/MoneyAmount.tsx`)
 — there's no code path that prints a bare number for money.
 
+See the [data-fetching and caching guide](docs/data-fetching-and-caching.md)
+for query-key conventions and cache refresh behavior after policy changes.
+
 Only native XLM (7 decimals) is known out of the box. For any other
 SEP-41 token, list its verified decimals in `VITE_TOKEN_DECIMALS` (see
 `.env.example`). A token that isn't listed is never scaled by a guess:
@@ -208,6 +222,10 @@ in it.
   focus returns to the button that opened it. The red "danger" tone is
   reserved for the emergency stop.
 - **Visible focus ring** on every interactive element.
+- **A crash never blanks the page**: an unexpected error in a page shows a
+  message with "Try again" and a copyable error ID, and the navigation
+  keeps working. Technical details go only to the browser console, logged
+  with the same ID.
 - **Checked in CI**: `e2e/demo-a11y.spec.ts` runs axe-core (WCAG 2.0, 2.1
   and 2.2 A/AA rules) on every screen, both confirm dialogs and the
   emergency-stop state, in both colour schemes, and fails on any serious
@@ -239,6 +257,24 @@ Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
 and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
 packages and GitHub Actions.
 
+## OpenAPI type generation
+
+Backend API types in `src/api/generated.ts` are generated from the committed
+OpenAPI schema snapshot in `openapi/bridle-backend.openapi.json` and
+re-exported by `src/api/types.ts`.
+
+```bash
+npm run generate:api-types                                         # regenerate from openapi/bridle-backend.openapi.json
+node scripts/generate-api-types.mjs --input http://localhost:8000/openapi.json  # regenerate from a live Bridle Backend
+npm run check:api-types                                            # verify no drift (also enforced in CI)
+```
+
+When regenerating after a backend schema change, review all money fields
+(`amount`, `total_spent`, `cap`, `remaining`, `approved_amount`, `daily_cap`,
+`per_call_max`, `spent_today`, `remaining_today`) to ensure they remain
+smallest-unit integers or decimal strings handled exclusively with `decimal.js`
+via `src/lib/decimal.ts`.
+
 ## Testing
 
 ```bash
@@ -248,6 +284,8 @@ npm test          # component/unit tests (Vitest + Testing Library)
 npm run test:coverage  # same, with the coverage floor CI enforces
 npm run test:e2e  # Playwright: mocked backend + wallet, demo build, axe, keyboard
 ```
+
+When the **Playwright e2e** job fails in CI, GitHub Actions uploads a `playwright-report` artifact (retained for 7 days) containing the HTML report (`playwright-report/`) and first-retry traces (`test-results/**/trace.zip`). Download and unzip it from the workflow run summary, then open the report (`npx playwright show-report playwright-report`) or replay a trace (`npx playwright show-trace test-results/<test>/trace.zip`). All e2e tests run against demo or mocked data and contain no secrets.
 
 Coverage was 29.4% of lines on 2026-10-08 `main` and is 68.65% after the
 v0.2.0 test work. CI fails below the floor in `vite.config.ts`, which only
@@ -293,6 +331,8 @@ money-handling rule, and [open issues](https://github.com/Bridle-Stellar/Bridle-
 for work to pick up (look for `good first issue`). Security problems go
 through [SECURITY.md](SECURITY.md), not public issues. Everyone taking part
 follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+Browse the [documentation index](docs/README.md) for guides and screenshots.
 
 ## License
 
