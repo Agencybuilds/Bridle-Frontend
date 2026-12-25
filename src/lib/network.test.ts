@@ -1,47 +1,133 @@
-import { Networks } from '@stellar/stellar-sdk'
-import { describe, expect, it } from 'vitest'
-import { assertSigningNetwork, EXPECTED_NETWORK_NAME, isExpectedNetwork, NetworkMismatchError, networkMismatchMessage, networkName } from './network'
+import { Networks } from "@stellar/stellar-sdk";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  assertSigningNetwork,
+  EXPECTED_NETWORK_NAME,
+  isExpectedNetwork,
+  NetworkMismatchError,
+  networkMismatchMessage,
+  networkName,
+} from "./network";
 
-describe('networkName', () => {
-  it('names the well-known networks from their passphrases', () => {
-    expect(networkName(Networks.PUBLIC)).toBe('MAINNET')
-    expect(networkName(Networks.TESTNET)).toBe('TESTNET')
-    expect(networkName(Networks.FUTURENET)).toBe('FUTURENET')
-  })
+const CUSTOM = "My private net ; 2026";
 
-  it('never guesses for anything else', () => {
-    expect(networkName('My private net ; 2026')).toBe('CUSTOM NETWORK')
-    expect(networkName(null)).toBe('CUSTOM NETWORK')
-  })
-})
+const mismatch = (wallet: string, expected: string) =>
+  `Freighter is set to ${wallet}, but this dashboard is set up for ${expected}. Nothing was signed. Switch Freighter to ${expected}, then try again.`;
 
-describe('configured network (defaults to testnet)', () => {
-  it('is testnet in tests and .env.example', () => {
-    expect(EXPECTED_NETWORK_NAME).toBe('TESTNET')
-    expect(isExpectedNetwork(Networks.TESTNET)).toBe(true)
-    expect(isExpectedNetwork(Networks.PUBLIC)).toBe(false)
-    expect(isExpectedNetwork(null)).toBe(false)
-  })
-})
+describe("networkName", () => {
+  it("names the well-known networks from their passphrases", () => {
+    expect(networkName(Networks.PUBLIC)).toBe("MAINNET");
+    expect(networkName(Networks.TESTNET)).toBe("TESTNET");
+    expect(networkName(Networks.FUTURENET)).toBe("FUTURENET");
+  });
 
-describe('networkMismatchMessage', () => {
-  it('names both networks, says nothing was signed, and gives the next step', () => {
-    expect(networkMismatchMessage(Networks.PUBLIC)).toBe(
-      'Freighter is set to MAINNET, but this dashboard is set up for TESTNET. Nothing was signed. Switch Freighter to TESTNET, then try again.',
-    )
-  })
-})
+  it.each([
+    CUSTOM,
+    "",
+    `${Networks.TESTNET} `,
+    Networks.PUBLIC.toLowerCase(),
+    null,
+    undefined,
+  ])("never guesses for %j", (passphrase) => {
+    expect(networkName(passphrase)).toBe("CUSTOM NETWORK");
+  });
+});
 
-describe('assertSigningNetwork', () => {
-  it('passes when wallet and envelope are both on the configured network', () => {
-    expect(() => assertSigningNetwork({ walletPassphrase: Networks.TESTNET, envelopePassphrase: Networks.TESTNET })).not.toThrow()
-  })
+describe("configured network (defaults to testnet)", () => {
+  it("is testnet in tests and .env.example", () => {
+    expect(EXPECTED_NETWORK_NAME).toBe("TESTNET");
+    expect(isExpectedNetwork(Networks.TESTNET)).toBe(true);
+  });
 
-  it('blocks when the wallet is on another network', () => {
-    expect(() => assertSigningNetwork({ walletPassphrase: Networks.PUBLIC, envelopePassphrase: Networks.TESTNET })).toThrow(NetworkMismatchError)
-  })
+  it.each([Networks.PUBLIC, Networks.FUTURENET, CUSTOM, "", null, undefined])(
+    "rejects %j",
+    (passphrase) => {
+      expect(isExpectedNetwork(passphrase)).toBe(false);
+    },
+  );
+});
 
-  it('blocks when the backend built the transaction for another network', () => {
-    expect(() => assertSigningNetwork({ walletPassphrase: Networks.TESTNET, envelopePassphrase: Networks.PUBLIC })).toThrow(NetworkMismatchError)
-  })
-})
+describe("networkMismatchMessage", () => {
+  it.each([
+    [Networks.PUBLIC, "MAINNET"],
+    [Networks.FUTURENET, "FUTURENET"],
+    [CUSTOM, "CUSTOM NETWORK"],
+    [null, "CUSTOM NETWORK"],
+    [undefined, "CUSTOM NETWORK"],
+  ])("names both networks and the next step for %j", (passphrase, label) => {
+    expect(networkMismatchMessage(passphrase)).toBe(mismatch(label, "TESTNET"));
+  });
+});
+
+describe("assertSigningNetwork", () => {
+  it("passes when wallet and envelope are both on the configured network", () => {
+    expect(() =>
+      assertSigningNetwork({
+        walletPassphrase: Networks.TESTNET,
+        envelopePassphrase: Networks.TESTNET,
+      }),
+    ).not.toThrow();
+  });
+
+  it.each([Networks.PUBLIC, Networks.FUTURENET, CUSTOM, null, undefined])(
+    "blocks a wallet on %j",
+    (walletPassphrase) => {
+      expect(() =>
+        assertSigningNetwork({
+          walletPassphrase,
+          envelopePassphrase: Networks.TESTNET,
+        }),
+      ).toThrow(NetworkMismatchError);
+    },
+  );
+
+  it.each([Networks.PUBLIC, Networks.FUTURENET, CUSTOM, ""])(
+    "blocks an envelope built for %j",
+    (envelopePassphrase) => {
+      expect(() =>
+        assertSigningNetwork({
+          walletPassphrase: Networks.TESTNET,
+          envelopePassphrase,
+        }),
+      ).toThrow(NetworkMismatchError);
+    },
+  );
+});
+
+describe("configured from VITE_STELLAR_NETWORK_PASSPHRASE", () => {
+  async function load(passphrase: string) {
+    vi.stubEnv("VITE_STELLAR_NETWORK_PASSPHRASE", passphrase);
+    vi.resetModules();
+    return import("./network");
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("accepts only the configured custom network", async () => {
+    const network = await load(CUSTOM);
+    expect(network.EXPECTED_NETWORK_NAME).toBe("CUSTOM NETWORK");
+    expect(network.isExpectedNetwork(CUSTOM)).toBe(true);
+    expect(network.isExpectedNetwork(Networks.TESTNET)).toBe(false);
+    expect(() =>
+      network.assertSigningNetwork({
+        walletPassphrase: CUSTOM,
+        envelopePassphrase: CUSTOM,
+      }),
+    ).not.toThrow();
+  });
+
+  it('says "a different network" when both are custom', async () => {
+    const network = await load(CUSTOM);
+    expect(network.networkMismatchMessage("Another private net")).toBe(
+      mismatch("a different network", "CUSTOM NETWORK"),
+    );
+  });
+
+  it("falls back to testnet when the setting is empty", async () => {
+    const network = await load("");
+    expect(network.EXPECTED_NETWORK_PASSPHRASE).toBe(Networks.TESTNET);
+  });
+});

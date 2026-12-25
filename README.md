@@ -208,6 +208,10 @@ in it.
   focus returns to the button that opened it. The red "danger" tone is
   reserved for the emergency stop.
 - **Visible focus ring** on every interactive element.
+- **A crash never blanks the page**: an unexpected error in a page shows a
+  message with "Try again" and a copyable error ID, and the navigation
+  keeps working. Technical details go only to the browser console, logged
+  with the same ID.
 - **Checked in CI**: `e2e/demo-a11y.spec.ts` runs axe-core (WCAG 2.0, 2.1
   and 2.2 A/AA rules) on every screen, both confirm dialogs and the
   emergency-stop state, in both colour schemes, and fails on any serious
@@ -238,6 +242,24 @@ also send `Content-Security-Policy: frame-ancestors 'none'` (or
 Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
 and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
 packages and GitHub Actions.
+
+## OpenAPI type generation
+
+Backend API types in `src/api/generated.ts` are generated from the committed
+OpenAPI schema snapshot in `openapi/bridle-backend.openapi.json` and
+re-exported by `src/api/types.ts`.
+
+```bash
+npm run generate:api-types                                         # regenerate from openapi/bridle-backend.openapi.json
+node scripts/generate-api-types.mjs --input http://localhost:8000/openapi.json  # regenerate from a live Bridle Backend
+npm run check:api-types                                            # verify no drift (also enforced in CI)
+```
+
+When regenerating after a backend schema change, review all money fields
+(`amount`, `total_spent`, `cap`, `remaining`, `approved_amount`, `daily_cap`,
+`per_call_max`, `spent_today`, `remaining_today`) to ensure they remain
+smallest-unit integers or decimal strings handled exclusively with `decimal.js`
+via `src/lib/decimal.ts`.
 
 ## Testing
 

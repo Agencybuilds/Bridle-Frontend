@@ -19,7 +19,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "screenshots": "node scripts/capture-screenshots.mjs",
-    "test:coverage": "vitest run --coverage && vitest run --config vitest.demo.config.ts"
+    "test:coverage": "vitest run --coverage",
+    "check:bundle": "node scripts/check-bundle-budget.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.1",

@@ -3,7 +3,7 @@ import { DEMO_MODE } from '../../demo/demoMode'
 import { NetworkChip } from '../layout/NetworkChip'
 
 export function ConnectWallet() {
-  const { status, error, connect } = useWallet()
+  const { status, error, connect, enterViewerMode } = useWallet()
 
   return (
     <div className="mx-auto mt-24 max-w-sm text-center">
@@ -44,6 +44,16 @@ export function ConnectWallet() {
           {status === 'connecting' ? 'Connecting…' : DEMO_MODE ? 'Open demo dashboard' : 'Connect Freighter'}
         </button>
       )}
+      <button
+        type="button"
+        onClick={enterViewerMode}
+        className="mt-3 w-full rounded-md border border-border bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-paper-muted"
+      >
+        {DEMO_MODE ? 'Open read-only demo view' : 'View read-only (no wallet)'}
+      </button>
+      <p className="mt-2 text-xs text-ink-muted">
+        For accountants and auditors — inspect spend, history, and policy without connecting a wallet.
+      </p>
       {error && <p className="mt-3 text-sm text-blocked">{error}</p>}
     </div>
   )

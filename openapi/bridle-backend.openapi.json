@@ -1,0 +1,324 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Bridle Backend",
+    "version": "0.2.0",
+    "description": "OpenAPI schema snapshot for Bridle Backend REST API. Regenerate TypeScript types with `npm run generate:api-types`."
+  },
+  "components": {
+    "schemas": {
+      "PaymentStatus": {
+        "type": "string",
+        "enum": ["approved", "rejected"]
+      },
+      "RejectionReason": {
+        "type": "string",
+        "enum": [
+          "destination_not_allowlisted",
+          "per_call_max_exceeded",
+          "daily_cap_exceeded",
+          "kill_switch_active",
+          "chain_authorization_denied",
+          "upstream_error"
+        ]
+      },
+      "RejectionDetail": {
+        "type": "object",
+        "required": ["reason", "message"],
+        "properties": {
+          "reason": { "$ref": "#/components/schemas/RejectionReason" },
+          "message": { "type": "string" }
+        }
+      },
+      "TransactionOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "agent",
+          "destination",
+          "token",
+          "amount",
+          "status",
+          "rejection_reason",
+          "detail",
+          "payment_tx_hash",
+          "contract_tx_hash",
+          "source",
+          "created_at"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "agent": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Stellar address of the registered agent that made this request, when known."
+          },
+          "destination": { "type": "string" },
+          "token": { "type": "string" },
+          "amount": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer amount. Handle with decimal.js (src/lib/decimal.ts) only."
+          },
+          "status": { "$ref": "#/components/schemas/PaymentStatus" },
+          "rejection_reason": {
+            "anyOf": [{ "$ref": "#/components/schemas/RejectionReason" }, { "type": "null" }]
+          },
+          "detail": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "payment_tx_hash": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "contract_tx_hash": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "source": {
+            "type": "string",
+            "enum": ["relay", "sync"]
+          },
+          "created_at": { "type": "string" }
+        }
+      },
+      "TransactionPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TransactionOut" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "SpendSummary": {
+        "type": "object",
+        "required": ["period_start", "period_end", "token", "total_spent", "cap", "remaining"],
+        "properties": {
+          "period_start": { "type": "string" },
+          "period_end": { "type": "string" },
+          "token": { "type": "string" },
+          "total_spent": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer amount. Handle with decimal.js (src/lib/decimal.ts) only."
+          },
+          "cap": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer amount. Handle with decimal.js (src/lib/decimal.ts) only."
+          },
+          "remaining": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer amount. Handle with decimal.js (src/lib/decimal.ts) only."
+          }
+        }
+      },
+      "DestinationSpend": {
+        "type": "object",
+        "required": ["destination", "total_spent", "payment_count"],
+        "properties": {
+          "destination": { "type": "string" },
+          "total_spent": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer amount. Handle with decimal.js (src/lib/decimal.ts) only."
+          },
+          "payment_count": { "type": "integer" }
+        }
+      },
+      "StatsBucket": {
+        "type": "object",
+        "required": ["period_start", "approved_count", "rejected_count", "approved_amount"],
+        "properties": {
+          "period_start": { "type": "string" },
+          "approved_count": { "type": "integer" },
+          "rejected_count": { "type": "integer" },
+          "approved_amount": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer amount. Handle with decimal.js (src/lib/decimal.ts) only."
+          }
+        }
+      },
+      "StatsResponse": {
+        "type": "object",
+        "required": ["by_destination", "over_time"],
+        "properties": {
+          "by_destination": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DestinationSpend" }
+          },
+          "over_time": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/StatsBucket" }
+          }
+        }
+      },
+      "UnsignedTransactionEnvelope": {
+        "type": "object",
+        "required": ["xdr", "network_passphrase", "description"],
+        "properties": {
+          "xdr": { "type": "string" },
+          "network_passphrase": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      },
+      "SetDailyCapRequest": {
+        "type": "object",
+        "required": ["daily_cap", "owner_public_key"],
+        "properties": {
+          "daily_cap": {
+            "type": "string",
+            "x-bridle-money": true,
+            "description": "Decimal string, smallest unit. Handle with decimal.js (src/lib/decimal.ts) only."
+          },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "SetPerCallMaxRequest": {
+        "type": "object",
+        "required": ["per_call_max", "owner_public_key"],
+        "properties": {
+          "per_call_max": {
+            "type": "string",
+            "x-bridle-money": true,
+            "description": "Decimal string, smallest unit. Handle with decimal.js (src/lib/decimal.ts) only."
+          },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "AddAllowlistEntryRequest": {
+        "type": "object",
+        "required": ["destination", "category", "owner_public_key"],
+        "properties": {
+          "destination": { "type": "string" },
+          "category": {
+            "type": "string",
+            "description": "Free-form category tag the owner assigns on-chain, e.g. \"compute\", \"data\", \"api\" — this doubles as the human label the owner sees."
+          },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "RemoveAllowlistEntryRequest": {
+        "type": "object",
+        "required": ["destination", "owner_public_key"],
+        "properties": {
+          "destination": { "type": "string" },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "AddAgentRequest": {
+        "type": "object",
+        "required": ["agent", "owner_public_key"],
+        "properties": {
+          "agent": { "type": "string" },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "RemoveAgentRequest": {
+        "type": "object",
+        "required": ["agent", "owner_public_key"],
+        "properties": {
+          "agent": {
+            "type": "string",
+            "description": "The contract itself refuses this if `agent` is the last remaining registered agent."
+          },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "KillSwitchRequest": {
+        "type": "object",
+        "required": ["active", "owner_public_key"],
+        "properties": {
+          "active": { "type": "boolean" },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "TransferOwnershipRequest": {
+        "type": "object",
+        "required": ["new_owner", "owner_public_key"],
+        "properties": {
+          "new_owner": { "type": "string" },
+          "owner_public_key": { "type": "string" }
+        }
+      },
+      "AcceptOwnershipRequest": {
+        "type": "object",
+        "required": ["pending_owner_public_key"],
+        "properties": {
+          "pending_owner_public_key": { "type": "string" }
+        }
+      },
+      "AllowlistEntry": {
+        "type": "object",
+        "required": ["destination", "category"],
+        "properties": {
+          "destination": { "type": "string" },
+          "category": {
+            "type": "string",
+            "description": "On-chain free-form category tag — doubles as the display label."
+          }
+        }
+      },
+      "PolicyStateWire": {
+        "type": "object",
+        "description": "Raw GET /policy response from Bridle Backend 0.2.0+. Amounts arrive as JSON integers and are parsed into exact decimal strings in PolicyState by src/api/policy.ts.",
+        "required": [
+          "owner",
+          "agents",
+          "token",
+          "daily_cap",
+          "per_call_max",
+          "spent_today",
+          "remaining_today",
+          "kill_switch_active",
+          "allowlist"
+        ],
+        "properties": {
+          "owner": { "type": "string" },
+          "agents": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "token": { "type": "string" },
+          "daily_cap": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer on the wire; parsed into an exact decimal string in PolicyState."
+          },
+          "per_call_max": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer on the wire; parsed into an exact decimal string in PolicyState."
+          },
+          "spent_today": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer on the wire; parsed into an exact decimal string in PolicyState."
+          },
+          "remaining_today": {
+            "type": "integer",
+            "x-bridle-money": true,
+            "description": "Smallest-unit integer on the wire; parsed into an exact decimal string in PolicyState. Can be negative if the cap was lowered below today's spend."
+          },
+          "kill_switch_active": { "type": "boolean" },
+          "allowlist": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AllowlistEntry" }
+          },
+          "period_start": {
+            "type": "string",
+            "description": "0.2+: start (00:00 UTC) of the day spent_today covers."
+          },
+          "fetched_at": {
+            "type": "string",
+            "description": "0.2+: when Bridle Backend read these values from the chain."
+          }
+        }
+      }
+    }
+  }
+}
