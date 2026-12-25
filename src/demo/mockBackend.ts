@@ -283,6 +283,10 @@ function applyPolicyWrite(s: DemoState, path: string, body: Record<string, unkno
     case '/policy/kill-switch':
       p.kill_switch_active = Boolean(body.active)
       return envelope('set_kill_switch')
+    case '/policy/ownership/transfer':
+      return envelope('transfer_ownership')
+    case '/policy/ownership/accept':
+      return envelope('accept_ownership')
     default:
       throw new ApiError(400, `Demo mode doesn't support ${path}.`)
   }

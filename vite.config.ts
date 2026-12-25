@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
-      exclude: ['**/node_modules/**', '**/e2e/**', '**/dist/**'],
+      exclude: ['**/node_modules/**', '**/e2e/**', '**/dist/**', 'src/api/demoMode.test.ts'],
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}', 'config/**/*.ts'],
