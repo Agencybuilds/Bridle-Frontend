@@ -5,8 +5,14 @@ import { shortenAddress } from '../lib/format'
 import { describeError } from '../lib/userMessage'
 import { WalletContext, type WalletContextValue, type WalletStatus } from './walletState'
 
+function isViewerUrl(): boolean {
+  if (typeof window === 'undefined') return false
+  const params = new URLSearchParams(window.location.search)
+  return params.get('view') === 'readonly' || params.get('mode') === 'viewer'
+}
+
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<WalletStatus>('checking')
+  const [status, setStatus] = useState<WalletStatus>(() => (isViewerUrl() ? 'viewer' : 'checking'))
   const [address, setAddress] = useState<string | null>(null)
   const [network, setNetwork] = useState<string | null>(null)
   const [networkPassphrase, setNetworkPassphrase] = useState<string | null>(null)
@@ -20,6 +26,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [address])
 
   useEffect(() => {
+    // In read-only viewer mode, never probe or request access to Freighter.
+    if (isViewerUrl()) return
     let cancelled = false
     getConnectedWallet()
       .then((wallet) => {
@@ -86,6 +94,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const enterViewerMode = useCallback(() => {
+    setAddress(null)
+    setNetwork(null)
+    setNetworkPassphrase(null)
+    setError(null)
+    setLocked(false)
+    setNotice(null)
+    setStatus('viewer')
+  }, [])
+
   const disconnect = useCallback(() => {
     // Freighter has no programmatic "revoke" call in freighter-api 6.0.1 —
     // this only clears this app's own session. Fully cutting access requires
@@ -100,9 +118,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
+  const isViewer = status === 'viewer'
+
   const value = useMemo<WalletContextValue>(
-    () => ({ status, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, disconnect }),
-    [status, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, disconnect],
+    () => ({
+      status,
+      isViewer,
+      address,
+      network,
+      networkPassphrase,
+      error,
+      locked,
+      notice,
+      dismissNotice,
+      connect,
+      enterViewerMode,
+      disconnect,
+    }),
+    [status, isViewer, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, enterViewerMode, disconnect],
   )
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>

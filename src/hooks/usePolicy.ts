@@ -8,12 +8,14 @@ import { queryKeys } from '../api/queryKeys'
  * src/api/policy.ts for why the result carries `available: false`
  * instead of throwing when an older backend answers 404.
  */
-export function usePolicyState({ refetchInterval }: { refetchInterval?: number } = {}) {
+export function usePolicyState({ refetchInterval }: { refetchInterval?: number | false } = {}) {
   return useQuery({
     queryKey: queryKeys.policy,
     queryFn: () => getPolicyState(),
     staleTime: 10_000,
     refetchInterval,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   })
 }
 
