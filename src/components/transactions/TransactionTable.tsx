@@ -1,8 +1,9 @@
 import type { TransactionPage } from '../../api/types'
-import { formatTimestamp, shortenAddress } from '../../lib/format'
+import { shortenAddress } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
 import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
+import { RelativeTime } from '../common/RelativeTime'
 import { StatusPill } from '../common/StatusPill'
 import { X402Badge } from '../common/X402Badge'
 import { isX402Payment } from '../../lib/x402'
@@ -49,7 +50,9 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                     '—'
                   )}
                 </td>
-                <td className="px-4 py-2.5 whitespace-nowrap text-ink-muted">{formatTimestamp(tx.created_at)}</td>
+                <td className="px-4 py-2.5 whitespace-nowrap text-ink-muted">
+                  <RelativeTime iso={tx.created_at} />
+                </td>
               </tr>
             ))}
             {page.items.length === 0 && (
