@@ -324,6 +324,8 @@ for work to pick up (look for `good first issue`). Security problems go
 through [SECURITY.md](SECURITY.md), not public issues. Everyone taking part
 follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
+Browse the [documentation index](docs/README.md) for guides and screenshots.
+
 ## License
 
 [MIT](LICENSE)
