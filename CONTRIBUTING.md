@@ -37,6 +37,18 @@ npm run test:e2e   # Playwright + axe (first time: npx playwright install chromi
 npm audit --audit-level=high
 ```
 
+### Security lint rules
+
+`npm run lint` forbids unsafe dynamic HTML and string evaluation:
+
+- `dangerouslySetInnerHTML` is not allowed. Do not render untrusted HTML or
+  add a lint suppression; use React elements and text instead.
+- `eval()` and other direct string evaluation covered by oxlint's `no-eval`
+  rule are not allowed.
+
+These rules are configured in `.oxlintrc.json` and run by CI. Violations fail
+both local lint runs and pull requests.
+
 ### Tests
 
 - **The coverage floor only goes up.** The thresholds in `vite.config.ts`
@@ -47,6 +59,8 @@ npm audit --audit-level=high
   messages), not lines.
 - Page tests render through the real data layer with only `fetch`
   stubbed: use `renderWithProviders` and `mockBackend` from `src/test/`.
+- For component folder conventions and copyable component/test templates,
+  see [Adding a component and testing it](docs/ADDING_COMPONENTS.md).
 - Every error shown in the UI goes through `describeError`
   (`src/lib/userMessage.ts`). Never render `err.message` directly.
 - Every screen must stay at **0 serious/critical axe violations** in both
@@ -97,6 +111,9 @@ Dependencies point downward: `pages -> hooks/components -> api/lib`.
 `api/` and `lib/` must not import React or anything from `components/` or
 `pages/`.
 
+For UI changes, follow the [design tokens and styling conventions](docs/DESIGN_TOKENS.md)
+for the Tailwind 4 palette, contrast, and spacing utilities.
+
 ## Money-handling rule
 
 Every amount from Bridle Backend is an integer in the token's smallest
@@ -110,6 +127,7 @@ unit (stroops for XLM), never a display decimal.
   `Number(...)` arithmetic, no bare numbers printed as money.
 
 PRs that break this rule will be asked to change before review continues.
+For owner-facing wording, follow the [UI copy guide](docs/COPY_GUIDE.md).
 
 ## Safety-critical state
 

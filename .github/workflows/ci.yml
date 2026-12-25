@@ -23,6 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check:api-types
       - run: npm run lint
       - run: npm run typecheck
       # Unit tests with the coverage floor from vite.config.ts.
@@ -34,6 +35,7 @@ jobs:
           path: coverage/
           retention-days: 14
       - run: npm run build
+      - run: npm run check:bundle
 
   audit:
     name: Dependency audit (high+)
