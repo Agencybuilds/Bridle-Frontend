@@ -77,7 +77,7 @@ export function AppShell({ contractId, contractVersion }: AppShellProps = {}) {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <WalletNotices />
+        {!isViewer && <WalletNotices />}
         <AlertBanners />
         {/* Keyed by path so navigating away from a crashed page clears the error.
             Retry refetches, or the cached data that crashed the page would crash it again. */}

@@ -1,19 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 import { getSpendSummary } from '../api/transactions'
 import { queryKeys } from '../api/queryKeys'
+import { usePollingInterval } from './usePollingInterval'
 
 /**
  * "Spent today / remaining" is the number an owner checks most anxiously
- * right after connecting an agent to real spending power — refetch it
- * often enough that the Overview screen feels live, not cached.
+ * right after connecting an agent to real spending power — refetch it on the
+ * user's configured polling interval while the tab is visible, pausing when
+ * hidden and resuming on focus.
  */
-const SPEND_SUMMARY_REFETCH_INTERVAL_MS = 5_000
-
 export function useSpendSummary() {
+  const refetchInterval = usePollingInterval()
+
   return useQuery({
     queryKey: queryKeys.spendSummary,
     queryFn: getSpendSummary,
-    refetchInterval: SPEND_SUMMARY_REFETCH_INTERVAL_MS,
+    refetchInterval,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
     staleTime: 2_000,
   })
 }

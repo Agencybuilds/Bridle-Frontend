@@ -81,6 +81,16 @@ function MidnightNote() {
 
 /** Shared by the daily cap and per-call max forms — same shape, different contract call. */
 export function AmountLimitCard(props: AmountLimitCardProps) {
+  if (props.readOnly) {
+    return (
+      <Card title={props.title}>
+        <p className="mb-3 text-sm text-ink-muted">{props.helpText}</p>
+        <p className="text-sm text-ink-muted">
+          Current: <MoneyAmount amount={props.currentSmallestUnit} token={props.token} className="font-medium text-ink" />
+        </p>
+      </Card>
+    )
+  }
   // A limit in a token whose decimals aren't verified can't be edited: the
   // typed amount would have to be scaled by a guess. Show it read-only.
   if (!isKnownToken(props.token)) return <UnverifiedLimitCard {...props} />
